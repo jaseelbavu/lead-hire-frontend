@@ -1,11 +1,52 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { getUser, login } from "@/lib/auth";
+import { useRouter } from "next/navigation";
+import Loading from "@/components/Loading";
+import toast from "react-hot-toast";
 
 export default function LoginPage() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
+  const [userName, setUserName] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchUser() {
+        const userData = await getUser();  // your function to fetch user
+
+        setUser(userData);
+        setLoading(false);
+    }
+
+    fetchUser();
+  }, []);
+  
+  useEffect(() => {
+    if (!loading && user) {
+        router.push("/admin/dashboard");
+    }
+  }, [loading, user, router]);
+  
+  if (loading) return <Loading />;
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    try {
+      await login(userName, password);
+      router.push("/admin/dashboard");
+      toast.success("Logged in successfully");
+    } catch (err: any) {
+      toast.error("Login failed:", err.message);
+    }
+  };
 
   return (
     <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-background-light dark:bg-background-dark group/design-root overflow-hidden font-display">
@@ -43,14 +84,17 @@ export default function LoginPage() {
                 </p>
 
                 {/* Form */}
-                <form className="w-full space-y-4">
+                <form onSubmit={handleLogin} className="w-full space-y-4">
                   <label className="flex flex-col flex-1">
                     <p className="pb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                      Email Address
+                      User Name
                     </p>
                     <input
                       type="email"
-                      placeholder="Enter your email"
+                      name="userName"
+                      value={userName}
+                      onChange={(e) => setUserName(e.target.value)}
+                      placeholder="Enter user name"
                       className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg border border-gray-300 bg-background-light py-3 px-4 text-base text-gray-900 placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-gray-700 dark:bg-background-dark dark:text-white dark:placeholder:text-gray-500"
                     />
                   </label>
@@ -66,6 +110,9 @@ export default function LoginPage() {
                     <div className="flex w-full flex-1 items-stretch rounded-lg">
                       <input
                         type={showPassword ? "text" : "password"}
+                        name="password"
+                        value={password}
+                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
                         className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-l-lg border border-gray-300 bg-background-light py-3 pl-4 pr-2 text-base text-gray-900 placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-gray-700 dark:bg-background-dark dark:text-white dark:placeholder:text-gray-500"
                       />
